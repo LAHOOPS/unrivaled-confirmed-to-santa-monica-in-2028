@@ -495,6 +495,17 @@ h2.sec::before{content:"";width:34px;height:12px;background:#0a0a0a;flex:none;tr
 .tour .chips span,.tour .chips span:nth-child(3n+2){background:#fff;color:#0a0a0a;box-shadow:3px 3px 0 #0a0a0a}
 .tour .chips span.hl,.tour .chips span.hl:nth-child(3n+2){background:#0a0a0a;color:#fff;transform:translate(-2px,-2px);box-shadow:5px 5px 0 #6b6b6b}
 .tour .chips span.hl b .no{color:#ff7ab8}
+
+/* following a team: only its venues stay lit on the map */
+.tour .tstage{scroll-margin-top:84px}
+.tour .tp.off .tpi,.tour .tp.off text,.tour .tp.off .ring{opacity:.12}
+.tour .tp.off{pointer-events:none}
+.tour .chips span.off{opacity:.3}
+.tfollow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-top:3px solid #0a0a0a;background:#fff7d6}
+.tfollow[hidden]{display:none}
+.tfollow .fl{font:700 10.5px 'Space Grotesk',sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.tfollow em{font:700 11px 'Space Grotesk',sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#55554f}
+.tfollow .fx{margin-left:auto;border:2px solid #0a0a0a;background:#fff;color:#0a0a0a;padding:6px 10px;font:700 11px 'Space Grotesk',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 #0a0a0a}
 </style>
 </head>
 <body>
@@ -659,6 +670,7 @@ h2.sec::before{content:"";width:34px;height:12px;background:#0a0a0a;flex:none;tr
       
     </svg>
   </div>
+  <div class="tfollow" id="tfollow" hidden></div>
   <div class="tdet" id="tdet" aria-live="polite"><p class="hint"><i>☝</i> Tap a city to see who is playing there. Numbers show the order of the tour stops, and 1.1 / 1.2 play on the same day.</p></div>
   <div class="chips tl"><span data-k="BOS" tabindex="0"><b>1.1 BOS</b>Boston</span><span data-k="LAX" tabindex="0"><b>1.2 LAX</b>Los Angeles</span><span data-k="DET" tabindex="0"><b>2.1 DET</b>Detroit</span><span data-k="SFO" tabindex="0"><b>2.2 SFO</b>San Francisco</span><span data-k="NYC" tabindex="0"><b>3 NYC</b>New York</span><span data-k="MSP" tabindex="0"><b>4 MSP</b>Minneapolis</span><span data-k="HOU" tabindex="0"><b>5 HOU</b>Houston</span><span data-k="PHL" tabindex="0"><b>6 PHL</b>Philadelphia</span><span data-k="MIA" tabindex="0"><b>MIA</b>Miami (home)</span></div>
 </section>
@@ -963,16 +975,32 @@ document.querySelectorAll('.ph img,.pol img').forEach(function(i){
     if(off){box.innerHTML='<p class="hint"><i>☝</i> Tap a city to see who is playing there. Numbers show the order of the tour stops, and 1.1 / 1.2 play on the same day.</p>'}else show(k);
     if(!off&&!noScroll&&box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
+  var fol=document.getElementById('tfollow');
+  function stopsOf(n){var s={};S.forEach(function(r){r.g.forEach(function(g){if(g[1]===n||g[2]===n)s[r.c]=1})});return s}
   function applyTeam(){
+    var st=team?stopsOf(team):null;
     [].forEach.call(t.querySelectorAll('.tm'),function(p){p.classList.toggle('on',!!team&&p.getAttribute('data-team')===team)});
     [].forEach.call(t.querySelectorAll('.td .gm,.td .mrow'),function(g){
       var has=!team||g.querySelector('[data-team="'+team+'"]');
       g.classList.toggle('dim',!has);
     });
+    [].forEach.call(t.querySelectorAll('.tp,.home,.chips span'),function(e){
+      var k=e.getAttribute('data-k'),off=!!st&&!st[k];
+      e.classList.toggle('off',off);
+    });
+    if(!fol)return;
+    if(!team){fol.hidden=true;fol.innerHTML='';return}
+    var n=0;for(var k in st)if(k!=='MIA')n++;
+    fol.hidden=false;
+    fol.innerHTML='<span class="fl">Following</span>'+pill(team)+'<em>'+n+' tour stop'+(n===1?'':'s')+' + Miami</em><button type="button" class="fx" aria-label="Show every venue again">Show all ✕</button>';
   }
   t.addEventListener('click',function(ev){
     var p=ev.target.closest&&ev.target.closest('.tm');if(!p)return;
     var n=p.getAttribute('data-team');team=(team===n)?null:n;applyTeam();
+    var mp=t.querySelector('.tstage');if(team&&mp&&mp.scrollIntoView)mp.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  t.addEventListener('click',function(ev){
+    if(ev.target.closest&&ev.target.closest('.fx')){team=null;applyTeam()}
   });
   els.forEach(function(e){
     var k=e.getAttribute('data-k');
